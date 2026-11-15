@@ -1,4 +1,4 @@
-import { confirmPhotoSharing } from '../../utils/confirmPhotoSharing';
+import { confirmAISharing } from '../../utils/confirmAISharing';
 import { useCacheAccount } from '../../hooks/useCacheAccount';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
@@ -149,7 +149,7 @@ function SkinAnalysisScreenContent({ cacheAccount }: { cacheAccount: string | nu
   };
 
   const runAnalysis = async (base64: string) => {
-    if (!(await confirmPhotoSharing(lang))) return;
+    if (!(await confirmAISharing(lang, 'photo'))) return;
     setStep('analyzing');
     setPreviewImage(`data:image/jpeg;base64,${base64}`);
     setErrorMsg('');

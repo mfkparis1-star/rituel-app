@@ -129,7 +129,6 @@ function PostComposer() {
       productNames: productNames.length > 0 ? productNames : undefined,
       imageUrl,
       displayName: display,
-      userEmail: session.user.email ?? null,
       lang: profile?.language ?? 'fr',
     });
     setSubmitting(false);

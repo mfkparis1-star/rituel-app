@@ -1,3 +1,4 @@
+import { confirmAISharing } from '../../utils/confirmAISharing';
 /**
  * Phase 3b — Skin Profile AI Analysis Result Screen.
  *
@@ -59,6 +60,7 @@ export default function SkinAnalysisResultScreen() {
       setStep('empty');
       return;
     }
+    if (!(await confirmAISharing(lang, 'quiz'))) return;
     setStep('loading');
     setErrorMsg('');
     try {
@@ -94,8 +96,7 @@ export default function SkinAnalysisResultScreen() {
       return;
     }
 
-    runAnalysis();
-  }, [memLoading, premiumLoading, isPremium, sp, cached, runAnalysis]);
+  }, [memLoading, premiumLoading, isPremium, sp, cached]);
 
   const handleBack = () => safeBack('/(tabs)/auth');
   const handleQuizCta = () => router.push('/profile/skin-quiz' as any);
@@ -179,7 +180,15 @@ export default function SkinAnalysisResultScreen() {
 
   // ----- Result -----
   if (!analysis) {
-    return null;
+    return (
+      <SafeAreaView style={s.safe} edges={['top']}>
+        {Header}
+        <View style={s.centerBox}>
+          <Text style={s.emptyTitle}>{t('skinProfileAnalysis.title')}</Text>
+          <PillButton label={lang === 'fr' ? 'Analyser mes réponses' : lang === 'tr' ? 'Yanıtlarımı analiz et' : 'Analyze my answers'} variant="primary" onPress={handleRefresh} />
+        </View>
+      </SafeAreaView>
+    );
   }
 
   const paramOrder: Array<keyof typeof analysis.parameters> = [

@@ -1,3 +1,4 @@
+import { communityAvailable } from '../../utils/communityAvailability';
 /**
  * Product discovery (Phase 17B).
  *
@@ -17,7 +18,7 @@
 import { type Session } from '@supabase/supabase-js';
 import { useLanguage } from '../../hooks/useLanguage';
 import { relativeTime } from '../../utils/format';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -31,6 +32,10 @@ function authorName(post: FeedPost, memberLabel: string = "Membre"): string {
 }
 
 export default function ProductDiscoveryScreen() {
+  return communityAvailable ? <ProductDiscovery /> : <Redirect href="/(tabs)/auth" />;
+}
+
+function ProductDiscovery() {
   const { t, lang } = useLanguage();
   const { name } = useLocalSearchParams<{ name: string }>();
   const productName = (() => {

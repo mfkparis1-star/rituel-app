@@ -3,15 +3,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { usePremium } from './usePremium';
 import { useCredits } from './useCredits';
 
-const UNLOCKS_KEY = 'rituel_ai_unlocks_v1';
+const UNLOCKS_PREFIX = 'rituel_ai_unlocks_v2:';
 
 export type AIScope = 'skin_analysis' | 'routine_optimize' | 'makeup_full';
 
 type UnlockMap = Record<string, true>;
 
-async function readUnlocks(): Promise<UnlockMap> {
+async function readUnlocks(userId: string): Promise<UnlockMap> {
   try {
-    const raw = await AsyncStorage.getItem(UNLOCKS_KEY);
+    const raw = await AsyncStorage.getItem(UNLOCKS_PREFIX + userId);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? parsed : {};
@@ -20,9 +20,9 @@ async function readUnlocks(): Promise<UnlockMap> {
   }
 }
 
-async function writeUnlocks(map: UnlockMap): Promise<void> {
+async function writeUnlocks(userId: string, map: UnlockMap): Promise<void> {
   try {
-    await AsyncStorage.setItem(UNLOCKS_KEY, JSON.stringify(map));
+    await AsyncStorage.setItem(UNLOCKS_PREFIX + userId, JSON.stringify(map));
   } catch {}
 }
 
@@ -41,34 +41,37 @@ function makeKey(scope: AIScope, resultId: string): string {
  */
 export function useAIUnlock(scope: AIScope) {
   const { isPremium } = usePremium();
-  const { spend, add, balance } = useCredits();
+  const { spend, add, balance, userId } = useCredits();
   const [unlocks, setUnlocks] = useState<UnlockMap>({});
-  const [loading, setLoading] = useState(true);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const loading = loadedFor !== userId;
 
   useEffect(() => {
     let mounted = true;
-    readUnlocks().then((map) => {
+    if (!userId) return;
+    readUnlocks(userId).then((map) => {
       if (mounted) {
         setUnlocks(map);
-        setLoading(false);
+        setLoadedFor(userId);
       }
     });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [userId]);
 
   const isUnlocked = useCallback(
     (resultId: string): boolean => {
       if (isPremium) return true;
-      return unlocks[makeKey(scope, resultId)] === true;
+      return !!userId && !loading && unlocks[makeKey(scope, resultId)] === true;
     },
-    [isPremium, unlocks, scope]
+    [isPremium, unlocks, scope, userId, loading]
   );
 
   const unlock = useCallback(
     async (resultId: string): Promise<{ ok: true } | { ok: false; reason: 'insufficient' | 'error' }> => {
       if (isPremium) return { ok: true };
+      if (!userId || loading) return { ok: false, reason: 'error' };
       const key = makeKey(scope, resultId);
       if (unlocks[key]) return { ok: true };
 
@@ -80,25 +83,25 @@ export function useAIUnlock(scope: AIScope) {
 
       const next = { ...unlocks, [key]: true as const };
       setUnlocks(next);
-      await writeUnlocks(next);
+      await writeUnlocks(userId, next);
       return { ok: true };
     },
-    [isPremium, unlocks, scope, spend]
+    [isPremium, unlocks, scope, spend, userId, loading]
   );
 
   const refundUnlock = useCallback(
     async (resultId: string): Promise<void> => {
-      if (isPremium) return;
+      if (isPremium || !userId || loading) return;
       const key = makeKey(scope, resultId);
       if (!unlocks[key]) return;
 
       const next = { ...unlocks };
       delete next[key];
       setUnlocks(next);
-      await writeUnlocks(next);
+      await writeUnlocks(userId, next);
       await add(1, 'ai_unlock_refund');
     },
-    [isPremium, unlocks, scope, add]
+    [isPremium, unlocks, scope, add, userId, loading]
   );
 
   return { isUnlocked, unlock, refundUnlock, isPremium, balance, loading };

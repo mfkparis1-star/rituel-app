@@ -1,4 +1,4 @@
-import { confirmPhotoSharing } from '../../utils/confirmPhotoSharing';
+import { confirmAISharing } from '../../utils/confirmAISharing';
 import { useCacheAccount } from '../../hooks/useCacheAccount';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
@@ -141,7 +141,7 @@ function MakeupScreenContent({ cacheAccount }: { cacheAccount: string | null }) 
   const runGeneration = async (skipSelfie: boolean) => {
     if (!occasion) return;
     const photo = skipSelfie ? null : selfieBase64;
-    if (photo && !(await confirmPhotoSharing(lang))) return;
+    if (!(await confirmAISharing(lang, 'makeup'))) return;
     setStep('generating');
     setErrorMsg('');
     try {

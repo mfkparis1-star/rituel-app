@@ -84,7 +84,6 @@ export type CreatePostInput = {
   productNames?: string[];
   imageUrl?: string | null;
   displayName?: string | null;
-  userEmail?: string | null;
   lang?: string;
 };
 
@@ -99,7 +98,6 @@ export async function createPost(input: CreatePostInput): Promise<{ ok: boolean;
       product_names: input.productNames ?? null,
       image_url: input.imageUrl ?? null,
       display_name: input.displayName ?? null,
-      user_email: input.userEmail ?? null,
       lang: input.lang ?? 'fr',
       likes_count: 0,
     })

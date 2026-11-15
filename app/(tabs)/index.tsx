@@ -1,3 +1,4 @@
+import { confirmAISharing } from '../../utils/confirmAISharing';
 /**
  * Adaptive Home — Phase 16C M4.
  *
@@ -157,6 +158,7 @@ export default function IndexScreen() {
 
   const handleReceiveReflection = async () => {
     if (!reflectionUserId || reflectionLoading) return;
+    if (!(await confirmAISharing(lang, 'reflection'))) return;
     setReflectionLoading(true);
     try {
       const result = await generateReflection(reflectionUserId, isPremium, {

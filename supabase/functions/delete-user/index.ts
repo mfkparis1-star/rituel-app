@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
     });
     if (rpcErr) {
       console.error('delete_user_data rpc failed:', rpcErr);
-      return json({ error: 'data_cleanup_failed', detail: rpcErr.message }, 500);
+      return json({ error: 'data_cleanup_failed' }, 500);
     }
 
     // 5. Delete the auth.users row
@@ -85,7 +85,6 @@ Deno.serve(async (req) => {
       return json(
         {
           error: 'auth_deletion_failed',
-          detail: authErr.message,
           public_data_cleared: true,
         },
         500,
@@ -95,6 +94,6 @@ Deno.serve(async (req) => {
     return json({ ok: true }, 200);
   } catch (e) {
     console.error('delete-user unexpected error:', e);
-    return json({ error: 'internal_error', detail: String(e) }, 500);
+    return json({ error: 'internal_error' }, 500);
   }
 });

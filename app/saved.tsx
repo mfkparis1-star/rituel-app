@@ -1,3 +1,4 @@
+import { communityAvailable } from '../utils/communityAvailability';
 /**
  * Mes favoris (Phase 16D D2).
  *
@@ -10,7 +11,7 @@
  *   - posts table joined client-side for full payload
  */
 import { type Session } from '@supabase/supabase-js';
-import { router, Stack, useFocusEffect } from 'expo-router';
+import { Redirect, router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,6 +26,10 @@ import { relativeTime } from '../utils/format';
 import { C, R, Sp, Type } from '../theme';
 
 export default function SavedScreen() {
+  return communityAvailable ? <SavedPosts /> : <Redirect href="/(tabs)/auth" />;
+}
+
+function SavedPosts() {
   const { t, lang } = useLanguage();
   const [session, setSession] = useState<Session | null>(null);
   const [posts, setPosts] = useState<FeedPost[]>([]);

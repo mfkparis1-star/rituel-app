@@ -12,7 +12,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../lib/supabase';
 
-const CACHE_KEY = 'rituel_credit_balance_v1';
+const CACHE_PREFIX = 'rituel_credit_balance_v2:';
 
 export const CREDIT_PACKS = [
   { id: 'com.mfkparis.rituel.credits.1', amount: 1, priceLabel: '2,99 €' },
@@ -20,9 +20,9 @@ export const CREDIT_PACKS = [
   { id: 'com.mfkparis.rituel.credits.15', amount: 15, priceLabel: '19,99 €', best: true },
 ];
 
-async function readCache(): Promise<number> {
+async function readCache(userId: string): Promise<number> {
   try {
-    const raw = await AsyncStorage.getItem(CACHE_KEY);
+    const raw = await AsyncStorage.getItem(CACHE_PREFIX + userId);
     if (!raw) return 0;
     const n = parseInt(raw, 10);
     return Number.isFinite(n) && n >= 0 ? n : 0;
@@ -31,25 +31,26 @@ async function readCache(): Promise<number> {
   }
 }
 
-async function writeCache(value: number): Promise<void> {
+async function writeCache(userId: string, value: number): Promise<void> {
   try {
-    await AsyncStorage.setItem(CACHE_KEY, String(Math.max(0, value)));
+    await AsyncStorage.setItem(CACHE_PREFIX + userId, String(Math.max(0, value)));
   } catch {}
 }
 
 export async function getCreditBalance(userId?: string): Promise<number> {
-  if (!userId) return readCache();
+  if (!userId) return 0;
   try {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('user_credits')
       .select('balance')
       .eq('user_id', userId)
       .maybeSingle();
+    if (error) return readCache(userId);
     const balance = data?.balance ?? 0;
-    await writeCache(balance);
+    await writeCache(userId, balance);
     return balance;
   } catch {
-    return readCache();
+    return readCache(userId);
   }
 }
 
@@ -90,7 +91,7 @@ export async function addCredits(
       });
     } catch {}
 
-    await writeCache(next);
+    await writeCache(userId, next);
     return { ok: true, balance: next };
   } catch {
     return { ok: false, reason: 'error' };
@@ -110,13 +111,15 @@ export async function spendCredit(
     if (current < amount) return { ok: false, reason: 'insufficient' };
 
     const next = current - Math.floor(amount);
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('user_credits')
       .update({ balance: next })
       .eq('user_id', userId)
-      .gte('balance', amount);
+      .eq('balance', current)
+      .select('balance')
+      .maybeSingle();
 
-    if (error) return { ok: false, reason: 'error' };
+    if (error || !data) return { ok: false, reason: 'error' };
 
     try {
       await supabase.from('credit_transactions').insert({
@@ -127,7 +130,7 @@ export async function spendCredit(
       });
     } catch {}
 
-    await writeCache(next);
+    await writeCache(userId, next);
     return { ok: true, balance: next };
   } catch {
     return { ok: false, reason: 'error' };

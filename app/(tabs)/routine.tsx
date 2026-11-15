@@ -1,3 +1,4 @@
+import { confirmAISharing } from '../../utils/confirmAISharing';
 import { useCacheAccount } from '../../hooks/useCacheAccount';
 import { type Session } from '@supabase/supabase-js';
 import { useLocalSearchParams, router } from 'expo-router';
@@ -87,7 +88,8 @@ function RoutineScreenContent({ cacheAccount, initialSlot }: { cacheAccount: str
   // optimize flow
   const [optimizeModalOpen, setOptimizeModalOpen] = useState(false);
   const [creditPacksVisible, setCreditPacksVisible] = useState(false);
-  const { unlock, isPremium } = useAIUnlock('routine_optimize');
+  const { unlock, isPremium, balance } = useAIUnlock('routine_optimize');
+  const optimizeInFlight = useRef(false);
   const [optimizing, setOptimizing] = useState(false);
   const [optimizeResult, setOptimizeResult] = useState<RoutineOptimizeResult | null>(null);
   const [optimizeError, setOptimizeError] = useState('');
@@ -219,29 +221,20 @@ function RoutineScreenContent({ cacheAccount, initialSlot }: { cacheAccount: str
 
   // ----- AI Optimize -----
   const handleOptimize = async () => {
-    if (steps.length === 0 || !session) return;
-    if (!isPremium) {
-      const resultId = `routine_${Date.now()}`;
-      const r = await unlock(resultId);
-      if (!r.ok) {
-        if (r.reason === 'insufficient') {
-          setCreditPacksVisible(true);
-        } else {
-          Alert.alert(
-            t('routine.alerts.errorTitle'),
-            t('routine.alerts.unlockError')
-          );
-        }
-        return;
-      }
+    if (steps.length === 0 || !session || optimizeInFlight.current) return;
+    if (!isPremium && balance < 1) {
+      setCreditPacksVisible(true);
+      return;
     }
-    setOptimizeModalOpen(true);
-    clearAICache(cacheAccount, 'routine');
-      setOptimizing(true);
-    setOptimizeError('');
-    setOptimizeResult(null);
+    optimizeInFlight.current = true;
 
     try {
+      if (!(await confirmAISharing(lang, 'routine'))) return;
+      setOptimizeModalOpen(true);
+      setOptimizing(true);
+      setOptimizeError('');
+      setOptimizeResult(null);
+
       const { data: profile } = await supabase
         .from('profiles')
         .select('skin_type')
@@ -260,11 +253,23 @@ function RoutineScreenContent({ cacheAccount, initialSlot }: { cacheAccount: str
       }));
 
       const r = await optimizeRoutine(stepsForAI, skinType, lang);
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      if (currentSession?.user.id !== session.user.id) return;
+
+      if (!isPremium) {
+        const debit = await unlock(`routine_${Date.now()}`);
+        if (!debit.ok) {
+          setOptimizeError(t('routine.alerts.unlockError'));
+          return;
+        }
+      }
+
       setOptimizeResult(r);
       saveAICache(cacheAccount, 'routine', { result: r });
     } catch (e: any) {
       setOptimizeError(e?.message || t('common.genericError'));
     } finally {
+      optimizeInFlight.current = false;
       setOptimizing(false);
     }
   };

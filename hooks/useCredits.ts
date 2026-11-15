@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import {
   addCredits as addCreditsUtil,
@@ -17,44 +17,54 @@ export function useCredits() {
   const [balance, setBalance] = useState(0);
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
+  const activeUser = useRef<string | null>(null);
+  const requestId = useRef(0);
 
   const refresh = useCallback(async (uid?: string) => {
-    const id = uid || userId;
+    const id = uid ?? activeUser.current;
+    if (id !== activeUser.current) return;
+    const request = ++requestId.current;
     try {
-      const b = await getCreditBalance(id || undefined);
-      setBalance(b);
+      const next = await getCreditBalance(id ?? undefined);
+      if (request === requestId.current) setBalance(next);
     } finally {
-      setLoading(false);
+      if (request === requestId.current) setLoading(false);
     }
-  }, [userId]);
+  }, []);
 
   useEffect(() => {
-    let mounted = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      const uid = data.session?.user?.id || null;
-      setUserId(uid);
-      refresh(uid || undefined);
-    });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (!mounted) return;
-      const uid = session?.user?.id || null;
-      setUserId(uid);
-      refresh(uid || undefined);
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const id = session?.user.id ?? null;
+      if (id !== activeUser.current) {
+        requestId.current += 1;
+        activeUser.current = id;
+        setUserId(id);
+        setBalance(0);
+        setLoading(true);
+      }
+      // Query after the auth callback releases Supabase's auth lock.
+      setTimeout(() => {
+        if (id === activeUser.current) void refresh();
+      }, 0);
     });
 
     return () => {
-      mounted = false;
+      requestId.current += 1;
+      activeUser.current = null;
       listener.subscription.unsubscribe();
     };
   }, [refresh]);
 
   const spend = useCallback(
     async (amount: number = 1): Promise<CreditOpResult> => {
-      if (!userId) return { ok: false, reason: 'no_user' };
+      if (!userId || activeUser.current !== userId) return { ok: false, reason: 'no_user' };
       const r = await spendCreditUtil(userId, amount);
-      if (r.ok) setBalance(r.balance);
+      if (activeUser.current !== userId) return { ok: false, reason: 'no_user' };
+      if (r.ok) {
+        requestId.current += 1;
+        setBalance(r.balance);
+        setLoading(false);
+      }
       return r;
     },
     [userId]
@@ -62,9 +72,14 @@ export function useCredits() {
 
   const add = useCallback(
     async (amount: number, source: string): Promise<CreditOpResult> => {
-      if (!userId) return { ok: false, reason: 'no_user' };
+      if (!userId || activeUser.current !== userId) return { ok: false, reason: 'no_user' };
       const r = await addCreditsUtil(userId, amount, source);
-      if (r.ok) setBalance(r.balance);
+      if (activeUser.current !== userId) return { ok: false, reason: 'no_user' };
+      if (r.ok) {
+        requestId.current += 1;
+        setBalance(r.balance);
+        setLoading(false);
+      }
       return r;
     },
     [userId]
