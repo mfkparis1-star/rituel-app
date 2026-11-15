@@ -1,3 +1,4 @@
+import { communityAvailable } from '../../utils/communityAvailability';
 /**
  * Create a new community post (Phase 16D D1).
  *
@@ -8,7 +9,7 @@
  * Tone: beauty diary, soft luxury — not generic social media.
  */
 import { type Session } from '@supabase/supabase-js';
-import { Stack } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,6 +26,10 @@ import { C, R, Sp, Type } from '../../theme';
 const MAX_CAPTION = 280;
 
 export default function NewPostScreen() {
+  return communityAvailable ? <PostComposer /> : <Redirect href="/(tabs)" />;
+}
+
+function PostComposer() {
   const { t } = useLanguage();
   const [session, setSession] = useState<Session | null>(null);
   const { profile } = useProfile();

@@ -1,10 +1,11 @@
+import { communityAvailable } from '../../utils/communityAvailability';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, RefreshControl, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Chip from '../../components/ui/Chip';
 import EmptyState from '../../components/ui/EmptyState';
 import { supabase } from '../../lib/supabase';
-import { router, useFocusEffect } from 'expo-router';
+import { Redirect, router, useFocusEffect } from 'expo-router';
 import { Image } from 'react-native';
 import { type Session } from '@supabase/supabase-js';
 import { fetchFeed, FeedPost, updatePostCaption, deletePost } from '../../utils/posts';
@@ -46,6 +47,10 @@ function displayName(post: Post, memberLabel: string): string {
 }
 
 export default function CommunityScreen() {
+  return communityAvailable ? <CommunityFeed /> : <Redirect href="/(tabs)" />;
+}
+
+function CommunityFeed() {
   const { t, lang } = useLanguage();
   const [filter, setFilter] = useState<SkinFilter>('all');
   const [posts, setPosts] = useState<Post[]>([]);

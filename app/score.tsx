@@ -9,6 +9,7 @@ import { Stack } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Pressable } from 'react-native';
+import { communityAvailable } from '../utils/communityAvailability';
 import { useScore } from '../hooks/useScore';
 import { safeBack } from '../utils/safeBack';
 import { C, R, Sp, Type } from '../theme';
@@ -59,6 +60,7 @@ export default function ScoreScreen() {
                 <Pressable
                   key={key}
                   style={s.signalRow}
+                  disabled={key === 'community' && !communityAvailable}
                   onPress={() => router.push(signalRoutes[key] as any)}
                 >
                   <View style={s.signalText}>
