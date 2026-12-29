@@ -161,6 +161,23 @@
       gap: 16px;
       flex-wrap: wrap;
     }
+    .hero .btn-download {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 14px 22px;
+      border-radius: 100px;
+      background: var(--espresso-dk);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.3;
+      text-align: center;
+      text-decoration: none;
+    }
+    .hero .btn-download:hover { box-shadow: var(--shadow-md); }
+    .hero .btn-download:focus-visible { outline: 2px solid var(--espresso-dk); outline-offset: 3px; }
     .appstore-badge {
       display: inline-block;
       transition: transform 0.2s;
@@ -458,7 +475,6 @@
       .hero-text h1 { font-size: 42px; }
       .hero-text p.lede { font-size: 17px; margin: 0 auto 32px; }
       .cta-row { justify-content: center; }
-      .hero-image { order: -1; }
       .phone-mockup { max-width: 280px; }
       .section { padding: 60px 24px; }
       .section h2 { font-size: 32px; }
@@ -467,6 +483,27 @@
       .footer-grid { grid-template-columns: 1fr 1fr; gap: 32px; }
       .footer-bottom { flex-direction: column; gap: 8px; }
       .nav-right .nav-link { display: none; }
+    }
+
+    @media (max-width: 480px) {
+      .hero {
+        padding: 32px 20px 32px;
+        gap: 28px;
+      }
+      .hero-text .kind {
+        font-size: 11px;
+        letter-spacing: 2.5px;
+        margin-bottom: 14px;
+      }
+      .hero-text h1 {
+        font-size: clamp(32px, 9vw, 42px);
+        margin-bottom: 14px;
+      }
+      .hero-text p.lede {
+        font-size: 16px;
+        line-height: 1.45;
+        margin-bottom: 20px;
+      }
     }
   </style>
 </head>
@@ -494,9 +531,7 @@
       <h1 data-i18n-html="heroH1">Votre journal de <em>beauté intime</em>.</h1>
       <p class="lede" data-i18n="heroLede">Pas un coach productivité. Pas un réseau social. Un journal de beauté pensé pour vous, alimenté par l'intelligence artificielle quand elle aide vraiment.</p>
       <div class="cta-row">
-        <a href="https://apps.apple.com/fr/app/rituel/id6761560472" class="appstore-badge" target="_blank" rel="noopener">
-          <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" width="180" height="56">
-        </a>
+        <a href="https://apps.apple.com/fr/app/rituel/id6761560472" class="btn-download" data-i18n="heroDownload">Télécharger sur l’App Store</a>
         <a href="#features" class="btn-secondary" data-i18n="heroLearn">Découvrir</a>
       </div>
     </div>
@@ -672,6 +707,7 @@
         heroKind: "DISPONIBLE SUR L'APP STORE",
         heroH1: 'Votre journal de <em>beauté intime</em>.',
         heroLede: "Pas un coach productivité. Pas un réseau social. Un journal de beauté pensé pour vous, alimenté par l'intelligence artificielle quand elle aide vraiment.",
+        heroDownload: 'Télécharger sur l’App Store',
         heroLearn: 'Découvrir',
         featKind: 'FONCTIONNALITÉS',
         featH2: 'Un <em>journal</em> qui vous comprend.',
@@ -725,6 +761,7 @@
         heroKind: 'AVAILABLE ON THE APP STORE',
         heroH1: 'Your intimate <em>beauty diary</em>.',
         heroLede: 'Not a productivity coach. Not a social network. A beauty diary designed for you, powered by AI when it actually helps.',
+        heroDownload: 'Download on the App Store',
         heroLearn: 'Discover',
         featKind: 'FEATURES',
         featH2: 'A <em>diary</em> that understands you.',
@@ -778,6 +815,7 @@
         heroKind: "APP STORE'DA YAYINDA",
         heroH1: 'Kişisel <em>güzellik günlüğünüz</em>.',
         heroLede: 'Verimlilik koçu değil. Sosyal ağ değil. Sizin için tasarlanmış, gerçekten yardım ettiğinde yapay zekayla beslenen bir güzellik günlüğü.',
+        heroDownload: 'App Store’dan indir',
         heroLearn: 'Keşfedin',
         featKind: 'ÖZELLİKLER',
         featH2: 'Sizi <em>anlayan</em> bir günlük.',
